@@ -127,6 +127,7 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     if (!await PasswordService.authenticate(context) || !mounted) return;
     if (value) {
       var started = false;
+      var problem = 'Could not start tracking. Check location permissions.';
       try {
         await LocationDisclosure.startTracking(context);
         started = true;
@@ -134,20 +135,21 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         // notice declined: nothing asked, tracking stays off
       } on PlatformException {
         // permission denied or startup error
+      } on TrackingException catch (e) {
+        problem = e.message;
       }
       if (!started) {
-        messengerKey.currentState?.showSnackBar(
-          const SnackBar(content: Text('Could not start tracking. Check location permissions.')),
-        );
+        messengerKey.currentState?.showSnackBar(SnackBar(content: Text(problem)));
       }
       if (mounted) setState(() => trackingEnabled = started);
     } else {
-      await GeolocationService.tracker.stop();
+      await GeolocationService.stop();
       if (mounted) setState(() => trackingEnabled = false);
     }
   }
 
   Future<void> _sendNow({bool sos = false}) async {
+    if (!await LocationDisclosure.ensure(context)) return;
     try {
       await GeolocationService.tracker.requestPosition(alarm: sos ? 'sos' : null);
       messengerKey.currentState?.showSnackBar(
@@ -203,7 +205,7 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Text('Tracking only', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: HsColors.navy)),
           const SizedBox(height: 4),
-          const Text('This phone sends its location without an ERP account. Sign in to Check In and Check Out.',
+          const Text('This phone sends its location all the time while Tracking is on. Sign in to use Check In and Check Out.',
               style: TextStyle(color: HsColors.textSecondary)),
           const SizedBox(height: 12),
           OutlinedButton.icon(
@@ -365,8 +367,10 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           ]),
           if (Platform.isAndroid) ...[
             const SizedBox(height: 8),
-            Text(AppLocalizations.of(context)!.disclosureMessage,
-                style: const TextStyle(color: HsColors.textSecondary, fontSize: 12)),
+            const Text(
+                'While tracking is on, this app collects your location, even when the app is closed or not in use, '
+                'and sends it to your employer\'s Hipersign ERP.',
+                style: TextStyle(color: HsColors.textSecondary, fontSize: 12)),
           ],
         ]),
       ),

@@ -116,8 +116,8 @@ object LocationGuard {
     }
 
     /**
-     * Called by the app after ERP login and on every check-in / check-out.
-     * With [dutyMode] on, the GPS-off alarm only runs while the worker is checked in ([onDuty]).
+     * Called by the app after ERP login, on every check-in / check-out and when tracking is switched on or off.
+     * The GPS-off alarm only runs while [onDuty] is true (checked in, or tracking on without check in).
      */
     fun setDuty(context: Context, dutyMode: Boolean, onDuty: Boolean, alarmInterval: Int, escalateAfter: Int) {
         val app = context.applicationContext
@@ -132,11 +132,11 @@ object LocationGuard {
         start(app)
     }
 
-    /** True when the GPS-off alarm should run: always, or (in duty mode) only while checked in. */
-    fun isActive(context: Context): Boolean {
-        val prefs = prefs(context.applicationContext)
-        return !prefs.getBoolean(KEY_DUTY_MODE, false) || prefs.getBoolean(KEY_ON_DUTY, false)
-    }
+    /**
+     * True when the GPS-off alarm should run: only while the worker is checked in, or while tracking is on
+     * for phones without check in. Off on a new install, after check out and after sign out.
+     */
+    fun isActive(context: Context): Boolean = prefs(context.applicationContext).getBoolean(KEY_ON_DUTY, false)
 
     private fun reminderSeconds(app: Context): Long =
         prefs(app).getInt(KEY_ALARM_INTERVAL, DEFAULT_REMINDER_SECONDS.toInt()).coerceAtLeast(10).toLong()

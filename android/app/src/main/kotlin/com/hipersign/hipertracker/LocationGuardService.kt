@@ -58,7 +58,7 @@ class LocationGuardService : Service() {
         val notification = builder
             .setSmallIcon(R.drawable.ic_tracker_notification)
             .setContentTitle("HiperTracker")
-            .setContentText("Location protection is on")
+            .setContentText("Checking that location stays on during work")
             .setOngoing(true)
             .setShowWhen(false)
             .setContentIntent(pending)

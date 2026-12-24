@@ -126,6 +126,7 @@ class Preferences {
       wakeLock: instance.getBool(wakelock) ?? false,
       buffer: instance.getBool(buffer) ?? true,
       preferPlatformProviders: instance.getBool(preferPlatformProviders) ?? false,
+      notification: const NotificationConfig(text: 'HiperTracker is sharing your location with your employer'),
     );
   }
 }

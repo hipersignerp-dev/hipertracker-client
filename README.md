@@ -29,6 +29,10 @@ After installing:
 
 - No self-update from outside Play and no `REQUEST_INSTALL_PACKAGES`
 - A clear in-app notice (`lib/location_disclosure.dart`) before Android asks for background location; nothing is asked if the worker declines
+- Marked as a staff monitoring app (`isMonitoringTool` = `enterprise_management` in the manifest); keep this in every version
+- Tracking never runs without its notification: if notifications are off, it doesn't start
+- Privacy policy link on the sign-in screen, the location notice and More (`lib/privacy_policy.dart`)
+- HTTPS only (`network_security_config.xml`)
 - No full-screen-intent permission; no Firebase or third-party analytics
 - Targets Android 16 (API 36)
 

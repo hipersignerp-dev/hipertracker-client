@@ -1,5 +1,6 @@
 package com.hipersign.hipertracker
 
+import android.app.NotificationManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -30,6 +31,9 @@ class MainActivity : FlutterActivity() {
                         )
                         result.success(LocationGuard.currentState(applicationContext))
                     }
+                    "notificationsAllowed" -> result.success(
+                        getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() ?: true
+                    )
                     "getLocation" -> CurrentLocation.get(applicationContext, result)
                     else -> result.notImplemented()
                 }

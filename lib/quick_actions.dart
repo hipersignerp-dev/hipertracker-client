@@ -31,14 +31,21 @@ class _QuickActionsInitializerState extends State<QuickActionsInitializer> {
       try {
         switch (shortcutType) {
           case 'start':
-            if (LocationDisclosure.accepted) await GeolocationService.tracker.start();
+            await LocationDisclosure.startTracking(context);
           case 'stop':
-            await GeolocationService.tracker.stop();
+            await GeolocationService.stop();
           case 'sos':
+            await WidgetsBinding.instance.endOfFrame;
+            if (!mounted || !await LocationDisclosure.ensure(context)) return;
             await GeolocationService.tracker.requestPosition(alarm: 'sos');
         }
       } on PlatformException {
         // permission denied or startup error
+      } on StateError {
+        return; // notice declined: stay in the app
+      } on TrackingException catch (e) {
+        if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message)));
+        return;
       }
       if (mounted) {
         developer.log('quick_action_exit');

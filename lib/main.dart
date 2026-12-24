@@ -81,12 +81,16 @@ class _MainAppState extends State<MainApp> {
       try {
         switch (uri.pathSegments.firstOrNull) {
           case 'start':
-            if (LocationDisclosure.accepted) await GeolocationService.tracker.start();
+            await LocationDisclosure.startTracking();
           case 'stop':
-            await GeolocationService.tracker.stop();
+            await GeolocationService.stop();
         }
       } on PlatformException {
         // permission denied or startup error
+      } on StateError {
+        // notice declined: tracking stays off
+      } on TrackingException catch (e) {
+        messengerKey.currentState?.showSnackBar(SnackBar(content: Text(e.message)));
       }
       return;
     }

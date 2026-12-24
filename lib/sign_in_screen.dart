@@ -4,6 +4,7 @@ import 'app_theme.dart';
 import 'erp_service.dart';
 import 'geolocation_service.dart';
 import 'preferences.dart';
+import 'privacy_policy.dart';
 import 'qr_code_screen.dart';
 
 /// First screen, laid out like the Hipersign mobile app: sign in with the company ERP account.
@@ -71,7 +72,8 @@ class _SignInScreenState extends State<SignInScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Tracking only'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('This phone sends its location without an ERP account. '
+          const Text('This phone sends its location to your employer without an ERP account, all the time until '
+              'you switch Tracking off. '
               'Check In / Check Out needs an account.', style: TextStyle(color: HsColors.textSecondary)),
           const SizedBox(height: 16),
           TextField(
@@ -193,6 +195,11 @@ class _SignInScreenState extends State<SignInScreen> {
                     onPressed: _busy ? null : _scanSetupQr,
                     icon: const Icon(Icons.qr_code_scanner, size: 18),
                     label: const Text('Scan setup QR from HiperTracker'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => PrivacyPolicy.open(context),
+                    icon: const Icon(Icons.privacy_tip_outlined, size: 18),
+                    label: const Text('Privacy policy'),
                   ),
                 ]),
               ),

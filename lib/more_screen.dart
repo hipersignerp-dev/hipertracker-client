@@ -8,6 +8,7 @@ import 'log_screen.dart';
 import 'trips_screen.dart';
 import 'password_service.dart';
 import 'preferences.dart';
+import 'privacy_policy.dart';
 import 'settings_screen.dart';
 import 'status_screen.dart';
 import 'update_service.dart';
@@ -152,6 +153,12 @@ class _MoreScreenState extends State<MoreScreen> {
           title: 'Check for updates',
           subtitle: UpdateService.buildNumber > 0 ? 'Version ${UpdateService.buildNumber}' : null,
           onTap: () => UpdateService.check(context, force: true),
+        ),
+        HsTile(
+          icon: Icons.privacy_tip_outlined,
+          title: 'Privacy policy',
+          subtitle: 'What is collected, who sees it, how to have it deleted',
+          onTap: () => PrivacyPolicy.open(context),
         ),
         const SizedBox(height: 8),
         if (connected)

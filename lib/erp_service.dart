@@ -68,13 +68,14 @@ class ErpService {
       await refreshConfig();
     } catch (e) {
       // logged in, but not usable (e.g. no Employee linked): don't keep a half-connected state
-      await logout();
+      await logout(stopTracking: false);
       rethrow;
     }
   }
 
-  static Future<void> logout() async {
-    if (onDuty) {
+  /// Signs out. Tracking stops too, whether or not the worker is checked in.
+  static Future<void> logout({bool stopTracking = true}) async {
+    if (stopTracking || onDuty) {
       try {
         await GeolocationService.tracker.stop();
       } catch (_) {}
@@ -89,7 +90,7 @@ class ErpService {
       await Preferences.instance.remove(key);
     }
     await _storage.delete(key: _passwordKey);
-    await LocationGuardService.setDuty(dutyMode: false, onDuty: false, alarmInterval: 30, escalateAfter: 1);
+    await GeolocationService.syncGuard();
     changes.value++;
   }
 
@@ -361,20 +362,43 @@ class ErpService {
 
   /// Check In (IN) or Check Out (OUT) with the phone's current location.
   static Future<String> checkInOut(bool checkIn) async {
-    Map<String, dynamic>? fix;
+    if (!checkIn) return _checkInOut(false);
+    _checkingIn = true;
     try {
-      fix = await LocationGuardService.getLocation();
-    } on LocationFixException {
-      if (Preferences.instance.getBool(Preferences.requireLocation) ?? true) rethrow;
+      return await _checkInOut(true);
+    } finally {
+      _checkingIn = false;
     }
+  }
+
+  /// True while a check in is running, so a settings refresh in the middle doesn't stop the new tracking.
+  static bool _checkingIn = false;
+
+  static Future<String> _checkInOut(bool checkIn) async {
+    // without duty mode the phone may be tracking already; a failed check in must not switch that off
+    final wasTracking = await GeolocationService.tracker.isTracking();
     if (checkIn) {
-      // start tracking first so permissions are asked for before the ERP records the check-in
+      // the location notice and Android's permission questions come first, before any location is read
+      // and before the ERP records the check-in
       try {
         await LocationDisclosure.startTracking();
       } on PlatformException {
         throw const ErpException('Allow HiperTracker to use your location (Allow all the time), then check in again.');
       } on StateError {
         throw const ErpException('HiperTracker needs your location while you are checked in. Tap Check In again and choose Continue.');
+      }
+    }
+    Map<String, dynamic>? fix;
+    try {
+      fix = await LocationGuardService.getLocation();
+    } on LocationFixException {
+      if (Preferences.instance.getBool(Preferences.requireLocation) ?? true) {
+        if (checkIn && !onDuty && !wasTracking) {
+          try {
+            await GeolocationService.stop();
+          } catch (_) {}
+        }
+        rethrow;
       }
     }
     final args = <String, String>{'log_type': checkIn ? 'IN' : 'OUT'};
@@ -387,9 +411,9 @@ class ErpService {
     try {
       result = await _call('hipertracker_checkin', args) as Map<String, dynamic>?;
     } catch (e) {
-      if (checkIn && !onDuty) {
+      if (checkIn && !onDuty && !wasTracking) {
         try {
-          await GeolocationService.tracker.stop();
+          await GeolocationService.stop();
         } catch (_) {}
       }
       rethrow;
@@ -413,24 +437,21 @@ class ErpService {
 
   /// Starts/stops tracking and the GPS alarm to match the duty state.
   static Future<void> _applyDuty({required bool startStopTracking}) async {
-    final p = Preferences.instance;
-    if (startStopTracking && dutyMode) {
+    if (dutyMode && !_checkingIn) {
       try {
         if (onDuty) {
-          if (LocationDisclosure.accepted) await GeolocationService.tracker.start();
-        } else {
-          await GeolocationService.tracker.stop();
+          if (startStopTracking && LocationDisclosure.accepted) await GeolocationService.start();
+        } else if (startStopTracking || await GeolocationService.tracker.isTracking()) {
+          // checked out means not tracked, also when the phone was "tracking only" before signing in
+          await GeolocationService.stop();
         }
       } on PlatformException catch (e) {
         developer.log('Tracking start/stop failed', error: e);
+      } on TrackingException catch (e) {
+        developer.log('Tracking not started', error: e);
       }
     }
-    await LocationGuardService.setDuty(
-      dutyMode: dutyMode,
-      onDuty: onDuty,
-      alarmInterval: p.getInt(Preferences.alarmInterval) ?? 30,
-      escalateAfter: p.getInt(Preferences.escalateAfter) ?? 1,
-    );
+    await GeolocationService.syncGuard();
   }
 
   static int _int(dynamic v, int fallback) {

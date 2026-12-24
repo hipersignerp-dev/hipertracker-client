@@ -11,7 +11,8 @@ class LocationGuardService {
   static const String off = 'off';
   static const String noPermission = 'no_permission';
 
-  /// Tells the native GPS-off watcher whether the worker is checked in and how often to ring.
+  /// Tells the native GPS-off watcher whether to run ([onDuty]: checked in, or tracking without check in)
+  /// and how often to ring. Use [GeolocationService.syncGuard] to work this out.
   static Future<void> setDuty({
     required bool dutyMode,
     required bool onDuty,
@@ -30,6 +31,18 @@ class LocationGuardService {
       // older native side; ignore
     } on MissingPluginException {
       // ignore
+    }
+  }
+
+  /// True when Android lets HiperTracker show its "tracking is on" notification.
+  static Future<bool> notificationsAllowed() async {
+    if (!Platform.isAndroid) return true;
+    try {
+      return await _channel.invokeMethod<bool>('notificationsAllowed') ?? true;
+    } on PlatformException {
+      return true;
+    } on MissingPluginException {
+      return true;
     }
   }
 
